@@ -16,6 +16,7 @@ from langgraph.types import Command
 from kyudo.agents.common import Deps
 from kyudo.config import Settings
 from kyudo.graph import build_graph
+from kyudo.kg.fuseki import open_kg
 from kyudo.kg.seed import seed_group
 from kyudo.kg.store import KnowledgeGraph
 from kyudo.mcp_client import Toolbox, open_toolbox
@@ -32,7 +33,7 @@ class Runtime:
 
 @asynccontextmanager
 async def open_runtime(settings: Settings) -> AsyncIterator[Runtime]:
-    kg = KnowledgeGraph(settings.kg_path)
+    kg = open_kg(settings)  # local TriG file, or Fuseki (KG_STORE=fuseki)
     seed_group(kg, settings.fixtures_dir)
     settings.checkpoint_db.parent.mkdir(parents=True, exist_ok=True)
     # SQLite checkpoints make a paused run (waiting for approval) survive a restart.

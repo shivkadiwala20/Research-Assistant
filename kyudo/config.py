@@ -52,6 +52,9 @@ class Settings:
     evidence_threshold: float
     # Phase 8a: if set, the Research agent is called remotely over the A2A protocol
     research_a2a_url: str | None = None
+    # Phase 8b: knowledge-graph backend (file = rdflib + TriG file, fuseki = SPARQL server)
+    kg_store: Literal["file", "fuseki"] = "file"
+    fuseki_url: str = "http://127.0.0.1:3030/ds"
 
     def mcp_env(self) -> dict[str, str]:
         """Environment for the MCP server subprocess (stdio transport).
@@ -137,6 +140,10 @@ def load_settings(
             f"LLM_STRUCTURED_METHOD must be 'json_schema' or 'function_calling', got {method!r}"
         )
 
+    kg_store = get("KG_STORE", "file")
+    if kg_store not in ("file", "fuseki"):
+        raise ValueError(f"KG_STORE must be 'file' or 'fuseki', got {kg_store!r}")
+
     var = PROJECT_ROOT / "var"
     return Settings(
         llm_base_url=get("LLM_BASE_URL", "http://localhost:11434/v1"),
@@ -162,4 +169,6 @@ def load_settings(
         user=get("KYUDO_USER", "demo-user"),
         evidence_threshold=float(get("KYUDO_EVIDENCE_THRESHOLD", "0.5")),
         research_a2a_url=get("RESEARCH_A2A_URL") or None,
+        kg_store=kg_store,  # type: ignore[arg-type]
+        fuseki_url=get("FUSEKI_URL", "http://127.0.0.1:3030/ds"),
     )

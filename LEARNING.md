@@ -257,3 +257,22 @@ finish_collector → KG`.
    cards list `supported_interfaces` instead of one `url`, and routes are built with
    `create_agent_card_routes` / `create_jsonrpc_routes`. I verified this in the installed
    source instead of writing the older API from memory.
+
+## 10. Fuseki as a drop-in store (`kyudo/kg/fuseki.py`, `docker-compose.yml`, phase 8b)
+
+**What it does.** `KnowledgeGraph` already takes an rdflib store, so `KG_STORE=fuseki`
+just passes rdflib's `SPARQLUpdateStore` (query endpoint `/ds/sparql`, update endpoint
+`/ds/update`). Adds become SPARQL `INSERT DATA` into the run's named graph; queries go
+over HTTP. Fuseki's dataset has `unionDefaultGraph=true`, which matches the local
+`default_union=True`, so the named queries work unchanged. SHACL still runs locally
+before every insert. Verified against `secoresearch/fuseki:6.3.0` (`tests/test_fuseki.py`).
+
+**Interview questions.**
+1. *Why a SPARQL server instead of a file?* Several processes (API, remote agents,
+   notebooks) can share one graph, the data survives container restarts in a volume, and
+   other tools can query it with standard SPARQL.
+2. *What is the catch with union default graphs?* Queries without `GRAPH {}` must see all
+   named graphs on both backends, or the same query returns different results. rdflib
+   uses `default_union=True`; Fuseki uses `unionDefaultGraph`.
+3. *What did you not do?* Authentication on the update endpoint (bound to localhost
+   instead) and batching writes (autocommit sends one request per add).
