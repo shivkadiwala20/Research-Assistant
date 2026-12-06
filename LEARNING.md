@@ -161,3 +161,32 @@ decisions → execute`.
 3. *Why only one send-back round?* It bounds cost and latency and prevents loops between
    agents; after one chance the honest answer is "no source", so the item is removed and
    the user sees the reason (struck through in the UI).
+
+## 7. API, live UI and CLI demo (`kyudo/api.py`, `kyudo/runner.py`, `kyudo/static/index.html`, `scripts/demo.py`)
+
+**What it does.** `runner.drive()` runs (or resumes) the graph with
+`astream(stream_mode=["custom", "updates"])` and turns the stream into small UI events:
+agent status (from `get_stream_writer()` inside the agents), A2A messages (from the
+`messages` each node writes), then `awaiting_approval` (with the draft) or `done` (with the
+files written). The FastAPI app runs each graph run as a background task and keeps an
+in-memory event log per run; `GET /runs/{id}/events` replays it as Server-Sent Events from
+any offset, so a browser that reconnects misses nothing. The durable truth is the SQLite
+checkpoint: `GET /runs/{id}` and `POST /decision` read it, so a paused run can be approved
+after a server restart. The UI is one static HTML file (no build step); all text is inserted
+with `textContent`, never `innerHTML`, because agent output contains untrusted text. The CLI
+demo uses the same `drive()` and prints with `rich`.
+
+**Key code path.** `POST /runs → asyncio.create_task(pump) → drive() → RunRecord.publish
+→ SSE` … `POST /runs/{id}/decision → drive(Command(resume=decisions)) → execute`.
+
+**Interview questions.**
+1. *Why SSE and not WebSockets?* The traffic is one-way (server → browser) and SSE is plain
+   HTTP: `EventSource` reconnects by itself and works through proxies. Decisions are a
+   normal POST.
+2. *What is the difference between the "custom" and "updates" stream modes?* "updates"
+   yields what each node returned (state deltas); "custom" yields whatever a node sends
+   through `get_stream_writer()` while it is still running, so the UI sees "tool_call
+   arxiv_search…" before the node finishes.
+3. *How do you stop agent output from attacking the browser?* Treat it as untrusted: build
+   DOM nodes with `textContent`, only make `http(s)` URLs clickable, and never `eval` or
+   `innerHTML` model output (a GitLab issue in the fixtures contains an injection attempt).

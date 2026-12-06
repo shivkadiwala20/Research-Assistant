@@ -197,6 +197,12 @@ async def answer_requests(state: dict, deps: Deps) -> dict:
         if fids:
             item["finding_ids"] = sorted(set(item.get("finding_ids", [])) | set(fids))
         msgs.append(a2a.source_response(agent, task_id, item["id"], fids, note))
+        emit(
+            "agent",
+            agent=agent,
+            status="done",
+            detail=f"source request answered: {'found' if fids else 'no source'}",
+        )
     return {
         **lists,
         "source_rounds": 1,

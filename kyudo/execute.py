@@ -14,6 +14,7 @@ from email.utils import formatdate
 from pathlib import Path
 
 from kyudo.agents.common import Deps, emit
+from kyudo.kg.queries import OPEN_ACTION_ITEMS
 from kyudo.schemas import MEETING, Finding, new_id, utcnow
 
 SENDER = "kyudo@demo-lab.example"
@@ -122,7 +123,11 @@ async def run(state: dict, deps: Deps) -> dict:
     if minutes:
         # Approved action items become open items for the next meeting (group graph),
         # with the approved minutes as their source.
+        # Skip items that are already open (e.g. the same deadline approved last week).
+        already_open = {(r["label"], r.get("about")) for r in deps.kg.sparql(OPEN_ACTION_ITEMS)}
         for a in actions:
+            if (a["text"], a.get("owner")) in already_open:
+                continue
             deps.kg.add_finding(
                 Finding(
                     id=new_id("ai"),

@@ -36,7 +36,7 @@ IsoDate = Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$", description="Date
 
 
 def create_server(settings: Settings) -> FastMCP:
-    mcp = FastMCP("kyudo")
+    mcp = FastMCP("kyudo", log_level="WARNING")  # keep request logs off stderr
     live = settings.data_mode == "live"
 
     def guarded(fn, *args, **kwargs) -> dict:
