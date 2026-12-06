@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+from langgraph.types import Command
 
 from kyudo.agents.common import Deps
 from kyudo.config import Settings
@@ -48,5 +49,26 @@ def run_config(run_id: str) -> dict:
 
 def new_run_config(goal: str, settings: Settings) -> tuple[str, dict, dict]:
     run_id = new_id("run")
-    state = {"goal": goal, "run_id": run_id, "today": settings.today.isoformat()}
+    state = {
+        "goal": goal,
+        "run_id": run_id,
+        "today": settings.today.isoformat(),
+        "source_rounds": 0,
+    }
     return run_id, run_config(run_id), state
+
+
+async def resume_run(graph: Any, run_id: str, decisions: list[dict]) -> None:
+    """Continue a paused run: the list becomes the return value of interrupt()."""
+    await graph.ainvoke(Command(resume=decisions), run_config(run_id))
+
+
+def run_status(snapshot: Any) -> str:
+    """Derive a run's status from its latest checkpoint (works after a restart)."""
+    if snapshot is None or not snapshot.values:
+        return "unknown"
+    if snapshot.interrupts:
+        return "awaiting_approval"
+    if not snapshot.next:
+        return "done" if snapshot.values.get("executed") else "stopped"
+    return "running"

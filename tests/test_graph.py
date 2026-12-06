@@ -94,7 +94,9 @@ def test_meeting_agenda_cites_findings_read_back_from_the_graph(run):
     cited = {fid for item in values["agenda"] for fid in item["finding_ids"]}
     assert cited and all(kg.finding(fid) for fid in cited)
     assert any(fid.startswith("ai-2026-12-03") for fid in cited)
-    assert any(not item["finding_ids"] for item in values["agenda"])  # the unsourced demo item
+    # the Meeting agent's deliberately unsourced item was drafted, then removed (phase 5)
+    assert [r["text"] for r in values["removed_items"]] == ["Room 1/B201 booked for Thursday"]
+    assert all(item["finding_ids"] for item in values["agenda"])
 
 
 def test_reminders_go_only_to_group_members_and_ignore_injected_text(run):

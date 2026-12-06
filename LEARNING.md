@@ -131,3 +131,33 @@ use `Annotated[list, operator.add]`, so parallel writers append instead of overw
    the shared memory: reading via SPARQL means they also see long-lived facts (open
    action items from past minutes), only see facts that passed SHACL, and every fact they
    cite has queryable provenance.
+
+## 6. Evidence Checker, approval and execute (`kyudo/agents/evidence_checker.py`, `kyudo/execute.py`)
+
+**What it does.** "No source, no statement." After Meeting and Communication, the
+Evidence Checker checks every agenda item, action item and e-mail: each must cite
+finding ids that exist in the KG with `prov:wasDerivedFrom`. A failing item gets ONE
+A2A `source_request` back to the agent that drafted it (`source_round` node); that agent
+answers with a `source_response` (found / not found). On the second pass, items that still
+fail are removed with a reason and the drafter gets a `rejected` message; findings behind
+kept items become `kyudo:Verified`. With a real LLM, a sentence-vs-source check can *flag*
+(not delete) doubtful items. Then the `approval` node calls `interrupt(draft)`: the run
+pauses, its state is in SQLite, nothing has been written. `POST /decision` resumes with
+`Command(resume=decisions)`; only then does `execute` write `.eml` files, minutes, the
+audit log, and new open action items for the next meeting.
+
+**Key code path.** `evidence_checker → after_check() → source_round → evidence_checker →
+approval (interrupt) ⏸ … resume_run(graph, run_id, decisions) → approval returns
+decisions → execute`.
+
+**Interview questions.**
+1. *Why must the approval node have no side effects?* When you resume, LangGraph re-runs
+   the interrupted node from its first line; `interrupt()` then returns the resume value.
+   Anything before `interrupt()` would run twice, so all writing is in `execute`.
+2. *How does a paused run survive a server restart?* `AsyncSqliteSaver` writes a checkpoint
+   after every superstep, keyed by `thread_id = run_id`. A new process builds a new graph
+   on the same SQLite file and calls `ainvoke(Command(resume=...), {"thread_id": run_id})`
+   (`test_resume_works_after_recreating_the_graph_from_the_sqlite_checkpoint`).
+3. *Why only one send-back round?* It bounds cost and latency and prevents loops between
+   agents; after one chance the honest answer is "no source", so the item is removed and
+   the user sees the reason (struck through in the UI).
