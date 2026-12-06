@@ -73,3 +73,31 @@ finding, its activity and the messages of that task (`queries.MESSAGE_CHAIN`).
 3. *Why named graphs?* One graph per run isolates the agents' work for that run (easy to
    query, to show and to delete), while `default_union=True` still lets the Evidence
    Checker and the "Why?" panel find a finding anywhere.
+
+## 4. MCP server, connectors and client (`kyudo/mcp_server/`, `kyudo/mcp_client.py`)
+
+**What it does.** One FastMCP server exposes six read-only tools: `arxiv_search`,
+`dblp_search`, `gitlab_list_issues`, `calendar_events`, `thesis_milestones`,
+`course_deadlines`. Each tool calls a *connector* (plain function) in fixture or live mode
+and returns `{source_url, retrieved_at, mode, items[]}`; every item has its own
+`source_url`, which becomes `prov:wasDerivedFrom` in the knowledge graph. Agents reach the
+tools only through an MCP client: `langchain-mcp-adapters` turns them into LangChain tools.
+
+**Key code path.** `open_toolbox(settings)` → starts `python -m kyudo.mcp_server.server`
+as a stdio subprocess (or in-memory streams in tests) → `load_mcp_tools(session)` →
+`Toolbox.call("gitlab_list_issues", project=…)` → JSON. Server side:
+`create_server(settings)` registers each tool with `ToolAnnotations(readOnlyHint=True, …)`
+and `Annotated[int, Field(ge=1, le=20)]` inputs; `ConnectorError` → `ToolError` with an
+actionable message ("set GITLAB_TOKEN (scope read_api)…").
+
+**Interview questions.**
+1. *Why MCP instead of calling the REST APIs from the agents?* MCP is a standard interface
+   between AI hosts and tools. Our tools can be reused by any MCP host (an IDE, Claude
+   Desktop, another framework), the agents stay free of HTTP details, and the server is a
+   separate process with its own (read-only) permissions.
+2. *How do you respect arXiv's rate limit?* A `RateLimiter` enforces ≥3 s between live
+   requests (tested with a fake clock), and results are cached on disk for 24 h, so repeated
+   demo runs do not hit arXiv again.
+3. *What happened with DBLP?* On 2026-12-06 dblp.org and its mirrors answered API requests
+   with an HTTP 202 anti-bot proof-of-work page. We detect that and return a clear error
+   instead of trying to bypass a bot check; the Research agent continues with arXiv.
