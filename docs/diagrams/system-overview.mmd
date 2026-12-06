@@ -1,0 +1,34 @@
+flowchart TB
+    UI["<b>Browser UI</b><br/>live agent timeline · A2A message log<br/>Why? panel · approve / edit / reject"]
+    CLI["<b>Terminal demo</b><br/>scripts/demo.py"]
+    API["<b>FastAPI</b><br/>POST /runs · GET /runs/:id/events (SSE)<br/>POST /runs/:id/decision · GET /provenance/:id"]
+    G["<b>LangGraph StateGraph</b><br/>Coordinator + 7 specialised agents<br/>Send fan-out · join · interrupt()"]
+    CP[("<b>SQLite checkpoints</b><br/>thread_id = run_id<br/>paused runs survive restarts")]
+    LLM["<b>LLM</b><br/>one OpenAI-compatible endpoint<br/>Ollama · vLLM · FakeLLM"]
+    MCP["<b>MCP</b><br/>FastMCP server over stdio<br/>6 read-only tools"]
+    KG[("<b>Knowledge graph</b><br/>RDF · SPARQL · SHACL · PROV-O<br/>rdflib or Apache Jena Fuseki")]
+    A2A["<b>Remote Research agent</b><br/>Google A2A protocol<br/>Agent Card + JSON-RPC"]
+    OUT["<b>Written only after approval</b><br/>outbox/*.eml · minutes · audit log"]
+    SRC["<b>External sources</b><br/>arXiv · DBLP · GitLab REST<br/>calendar · theses · course"]
+
+    UI <-->|"HTTP + live SSE"| API
+    API -->|"astream · Command(resume)"| G
+    CLI --> G
+    G <--> CP
+    G -->|"structured output"| LLM
+    G -->|"tool calls"| MCP
+    G <-->|"SPARQL · validated writes"| KG
+    G -.->|"optional: message/send"| A2A
+    G -->|"execute node"| OUT
+    MCP -->|"REST"| SRC
+
+    classDef ui fill:#FFFFFF,stroke:#1C1C1C,color:#1C1C1C
+    classDef core fill:#EF5E4B,stroke:#C9442F,color:#FFFFFF
+    classDef store fill:#FBF7F4,stroke:#1C1C1C,color:#1C1C1C
+    classDef dep fill:#FDECE9,stroke:#EF5E4B,color:#1C1C1C
+    classDef ext fill:#F2F2F2,stroke:#9A9A9A,color:#1C1C1C
+    class UI,CLI,API ui
+    class G core
+    class CP,KG store
+    class LLM,MCP,A2A,OUT dep
+    class SRC ext

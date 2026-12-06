@@ -1,0 +1,16 @@
+flowchart LR
+    F["<b>kyudo:Finding</b><br/>#19 Exam preparation notes<br/>kyudo:confidence 1.0<br/>kyudo:verification Verified"]
+    SRC["Source<br/>gitlab.example/.../issues/19"]
+    AG["<b>prov:SoftwareAgent</b><br/>Project agent"]
+    T["2026-12-07T09:14:00Z"]
+    ACT["<b>prov:Activity</b><br/>the delegated sub-task"]
+    TASK["<b>kyudo:AgentMessage</b><br/>Coordinator → Project · task"]
+    RES["<b>kyudo:AgentMessage</b><br/>Project → Coordinator · result"]
+
+    F -->|"prov:wasDerivedFrom"| SRC
+    F -->|"prov:wasAttributedTo"| AG
+    F -->|"prov:generatedAtTime"| T
+    F -->|"prov:wasGeneratedBy"| ACT
+    ACT -->|"prov:wasAssociatedWith"| AG
+    ACT -->|"prov:wasInformedBy"| TASK
+    RES -->|"kyudo:concerns"| F

@@ -1,0 +1,38 @@
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant API as FastAPI
+    participant G as LangGraph
+    participant A as Agents
+    participant M as MCP tools
+    participant K as Knowledge graph
+    participant L as LLM
+
+    U->>API: POST /runs (goal)
+    API-->>U: run_id + live SSE stream
+    API->>G: astream(thread_id = run_id)
+    G->>A: Coordinator
+    A->>M: calendar_events
+    A->>L: goal + context → Plan
+    A->>K: task messages (prov:Activity)
+    par Send fan-out · one superstep
+        G->>A: Research · Project · Teaching · Student
+        A->>M: arXiv · DBLP · GitLab<br/>deadlines · milestones
+        M-->>A: items + source_url
+        A->>L: rank papers (Research)
+        A->>K: findings + PROV-O<br/>(SHACL-validated)
+    end
+    G->>A: Meeting + Communication
+    A->>K: SPARQL: findings, people,<br/>open action items
+    A->>L: draft agenda + e-mails<br/>citing finding ids
+    G->>A: Evidence Checker
+    A->>K: cited finding has a source?
+    A->>A: source_request → drafter<br/>source_response ← drafter
+    A->>L: sentence matches source?
+    A->>K: mark Verified · drop the rest
+    G-->>API: interrupt(draft) · saved in SQLite
+    API-->>U: awaiting_approval + draft
+    U->>API: POST /runs/:id/decision
+    API->>G: Command(resume = decisions)
+    G->>G: execute: .eml · minutes · audit log
+    API-->>U: files written

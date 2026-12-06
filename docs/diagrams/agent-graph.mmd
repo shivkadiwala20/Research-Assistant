@@ -1,0 +1,29 @@
+flowchart TD
+    S([START]) --> CO["<b>Coordinator</b><br/>goal + calendar → Plan<br/>sends one A2A task per agent"]
+
+    CO -- "Send" --> RE["<b>Research</b><br/>arXiv + DBLP<br/>LLM ranks relevance"]
+    CO -- "Send" --> PR["<b>Project</b><br/>open GitLab issues"]
+    CO -- "Send" --> TE["<b>Teaching</b><br/>course deadlines"]
+    CO -- "Send" --> ST["<b>Student</b><br/>thesis milestones"]
+
+    RE --> KGN[("Knowledge graph<br/>findings + PROV-O")]
+    PR --> KGN
+    TE --> KGN
+    ST --> KGN
+
+    KGN -- "SPARQL" --> ME["<b>Meeting</b><br/>agenda + action items"]
+    KGN -- "SPARQL" --> CM["<b>Communication</b><br/>reminder e-mails"]
+
+    ME --> EC{"<b>Evidence Checker</b><br/>does every item cite<br/>a sourced finding?"}
+    CM --> EC
+
+    EC -- "unsourced items<br/>(first pass only)" --> SR["<b>source_round</b><br/>source_request → drafting agent<br/>source_response ← drafting agent"]
+    SR --> EC
+    EC -- "verified draft<br/>unsourced items removed" --> AP[/"<b>approval</b><br/>interrupt() · run paused<br/>approve · edit · reject"/]
+    AP -- "Command(resume=decisions)" --> EX["<b>execute</b><br/>.eml to outbox · minutes<br/>audit log · open action items"]
+    EX --> E([END])
+
+    classDef parallel fill:#FDECE9,stroke:#EF5E4B,color:#1C1C1C
+    classDef human fill:#1C1C1C,stroke:#1C1C1C,color:#fff
+    class RE,PR,TE,ST parallel
+    class AP human

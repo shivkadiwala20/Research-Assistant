@@ -61,76 +61,15 @@ All people, issues and papers in this repo are fictional.
 
 ### System overview
 
-```mermaid
-flowchart TB
-    UI["<b>Browser UI</b><br/>live agent timeline · A2A message log<br/>Why? panel · approve / edit / reject"]
-    CLI["<b>Terminal demo</b><br/>scripts/demo.py"]
-    API["<b>FastAPI</b><br/>POST /runs · GET /runs/:id/events (SSE)<br/>POST /runs/:id/decision · GET /provenance/:id"]
-    G["<b>LangGraph StateGraph</b><br/>Coordinator + 7 specialised agents<br/>Send fan-out · join · interrupt()"]
-    CP[("<b>SQLite checkpoints</b><br/>thread_id = run_id<br/>paused runs survive restarts")]
-    LLM["<b>LLM</b><br/>one OpenAI-compatible endpoint<br/>Ollama · vLLM · FakeLLM"]
-    MCP["<b>MCP</b><br/>FastMCP server over stdio<br/>6 read-only tools"]
-    KG[("<b>Knowledge graph</b><br/>RDF · SPARQL · SHACL · PROV-O<br/>rdflib or Apache Jena Fuseki")]
-    A2A["<b>Remote Research agent</b><br/>Google A2A protocol<br/>Agent Card + JSON-RPC"]
-    OUT["<b>Written only after approval</b><br/>outbox/*.eml · minutes · audit log"]
-    SRC["<b>External sources</b><br/>arXiv · DBLP · GitLab REST<br/>calendar · theses · course"]
-
-    UI <-->|"HTTP + live SSE"| API
-    API -->|"astream · Command(resume)"| G
-    CLI --> G
-    G <--> CP
-    G -->|"structured output"| LLM
-    G -->|"tool calls"| MCP
-    G <-->|"SPARQL · validated writes"| KG
-    G -.->|"optional: message/send"| A2A
-    G -->|"execute node"| OUT
-    MCP -->|"REST"| SRC
-
-    classDef ui fill:#FFFFFF,stroke:#1C1C1C,color:#1C1C1C
-    classDef core fill:#EF5E4B,stroke:#C9442F,color:#FFFFFF
-    classDef store fill:#FBF7F4,stroke:#1C1C1C,color:#1C1C1C
-    classDef dep fill:#FDECE9,stroke:#EF5E4B,color:#1C1C1C
-    classDef ext fill:#F2F2F2,stroke:#9A9A9A,color:#1C1C1C
-    class UI,CLI,API ui
-    class G core
-    class CP,KG store
-    class LLM,MCP,A2A,OUT dep
-    class SRC ext
-```
+<p align="center">
+  <img src="docs/images/diagram-system-overview.png" alt="System overview: browser and CLI, FastAPI, LangGraph, LLM, MCP tools, knowledge graph, remote A2A agent, outputs" width="900">
+</p>
 
 ### The agent graph (what LangGraph executes)
 
-```mermaid
-flowchart TD
-    S([START]) --> CO["<b>Coordinator</b><br/>goal + calendar → Plan<br/>sends one A2A task per agent"]
-
-    CO -- "Send" --> RE["<b>Research</b><br/>arXiv + DBLP<br/>LLM ranks relevance"]
-    CO -- "Send" --> PR["<b>Project</b><br/>open GitLab issues"]
-    CO -- "Send" --> TE["<b>Teaching</b><br/>course deadlines"]
-    CO -- "Send" --> ST["<b>Student</b><br/>thesis milestones"]
-
-    RE --> KGN[("Knowledge graph<br/>findings + PROV-O")]
-    PR --> KGN
-    TE --> KGN
-    ST --> KGN
-
-    KGN -- "SPARQL" --> ME["<b>Meeting</b><br/>agenda + action items"]
-    KGN -- "SPARQL" --> CM["<b>Communication</b><br/>reminder e-mails"]
-
-    ME --> EC{"<b>Evidence Checker</b><br/>does every item cite<br/>a sourced finding?"}
-    CM --> EC
-
-    EC -- "unsourced items<br/>(first pass only)" --> SR["<b>source_round</b><br/>source_request → drafting agent<br/>source_response ← drafting agent"]
-    SR --> EC
-    EC -- "verified draft<br/>unsourced items removed" --> AP[/"<b>approval</b><br/>interrupt() · run paused<br/>approve · edit · reject"/]
-    AP -- "Command(resume=decisions)" --> EX["<b>execute</b><br/>.eml to outbox · minutes<br/>audit log · open action items"]
-    EX --> E([END])
-
-    classDef parallel fill:#FDECE9,stroke:#EF5E4B,color:#1C1C1C
-    classDef human fill:#1C1C1C,stroke:#1C1C1C,color:#fff
-    class RE,PR,TE,ST parallel
-    class AP human
-```
+<p align="center">
+  <img src="docs/images/diagram-agent-graph.png" alt="LangGraph agent graph: Coordinator fans out to four collectors, drafting agents, Evidence Checker loop, approval interrupt, execute" width="620">
+</p>
 
 The four collectors run in the **same superstep**, which a test asserts. Meeting and
 Communication run after them, and the Evidence Checker waits for both (a join). The
@@ -139,71 +78,17 @@ start on resume. All writing happens in `execute`.
 
 ### One run, end to end
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor U as User
-    participant API as FastAPI
-    participant G as LangGraph
-    participant C as Coordinator
-    participant W as Collectors (x4, parallel)
-    participant M as MCP server
-    participant K as Knowledge graph
-    participant D as Meeting + Communication
-    participant E as Evidence Checker
-    participant L as LLM
-
-    U->>API: POST /runs with the goal
-    API-->>U: run_id, then a live SSE stream
-    API->>G: astream(state, thread_id = run_id)
-    G->>C: coordinator
-    C->>M: calendar_events (next 7 days)
-    C->>L: goal + group context, returns a Plan (JSON schema)
-    C->>K: A2A task messages as prov:Activity
-    par Send fan-out, one superstep
-        G->>W: research, project, teaching, student
-        W->>M: arxiv_search, dblp_search, gitlab_list_issues, course_deadlines, thesis_milestones
-        M-->>W: items with source_url and retrieved_at
-        W->>L: rate paper relevance (Research only)
-        W->>K: SHACL-validated findings with PROV-O
-    end
-    G->>D: meeting + communication
-    D->>K: SPARQL: this run's findings, open action items, people
-    D->>L: draft agenda and e-mails citing finding ids
-    G->>E: evidence_checker
-    E->>K: does each cited finding have prov:wasDerivedFrom?
-    E-->>D: source_request for an unsourced item
-    D-->>E: source_response (no finding found)
-    E->>L: does the sentence match its source? (real LLM only)
-    E->>K: mark kept findings Verified, remove the rest with a reason
-    G-->>API: interrupt(draft), state saved in SQLite
-    API-->>U: awaiting_approval + draft
-    U->>API: POST /runs/:id/decision (approve, edit, reject)
-    API->>G: Command(resume = decisions)
-    G->>G: execute: .eml files, minutes, audit log
-    API-->>U: list of files written
-```
+<p align="center">
+  <img src="docs/images/diagram-run-sequence.png" alt="Sequence of one run from POST /runs to the files written" width="900">
+</p>
 
 ### Provenance of a single fact
 
-```mermaid
-flowchart LR
-    F["<b>kyudo:Finding</b><br/>#19 Exam preparation notes<br/>kyudo:confidence 1.0<br/>kyudo:verification Verified"]
-    SRC["Source<br/>gitlab.example/.../issues/19"]
-    AG["<b>prov:SoftwareAgent</b><br/>Project agent"]
-    T["2026-12-07T09:14:00Z"]
-    ACT["<b>prov:Activity</b><br/>the delegated sub-task"]
-    TASK["<b>kyudo:AgentMessage</b><br/>Coordinator → Project · task"]
-    RES["<b>kyudo:AgentMessage</b><br/>Project → Coordinator · result"]
+<p align="center">
+  <img src="docs/images/diagram-provenance.png" alt="PROV-O provenance chain of one finding" width="900">
+</p>
 
-    F -->|"prov:wasDerivedFrom"| SRC
-    F -->|"prov:wasAttributedTo"| AG
-    F -->|"prov:generatedAtTime"| T
-    F -->|"prov:wasGeneratedBy"| ACT
-    ACT -->|"prov:wasAssociatedWith"| AG
-    ACT -->|"prov:wasInformedBy"| TASK
-    RES -->|"kyudo:concerns"| F
-```
+The diagram sources are in [docs/diagrams/](docs/diagrams/) (Mermaid).
 
 This chain is what the UI's **"Why?"** panel shows:
 
