@@ -19,3 +19,6 @@ audit_log.jsonl
 
 # macOS
 .DS_Store
+
+# Build prompts (kept local, not published)
+Kyudo_core_build_prompt*.md
