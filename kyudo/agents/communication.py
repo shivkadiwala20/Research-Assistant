@@ -16,8 +16,9 @@ from kyudo.prompts import DATA_RULES, wrap_untrusted
 from kyudo.schemas import COMMUNICATION, EmailDraft, EmailProposal, new_id
 
 SYSTEM = f"""You are the Communication agent of a university research group.
-Draft short, friendly reminder e-mails before the group meeting, one per person who
-owns a deadline or milestone in the data ("about" is the person id). Use only facts
+Draft short, friendly reminder e-mails before the group meeting: exactly ONE e-mail
+per person who owns a deadline or milestone in the data ("about" is the person id).
+If a person owns several items, list them all in that one e-mail. Use only facts
 from the data and list their ids in "finding_ids". Address people only by the person
 ids in "people" ("to_person_ids"). Sign as "Kyudo (on behalf of the group)".
 {DATA_RULES}"""

@@ -110,9 +110,10 @@ async def call_structured(
     them) so a run can report how many LLM calls it made and what they cost.
     """
     llm = llm or get_llm(role, settings)
-    # json_schema mode needs server support; function calling works on Ollama,
-    # vLLM and OpenAI alike, so it is the portable default for C6.
-    method = {} if isinstance(llm, FakeLLM) else {"method": "function_calling"}
+    # json_schema = constrained decoding (Ollama, vLLM, OpenAI). Measured in phase 7:
+    # qwen2.5-7B with function_calling echoes its input as the tool arguments; with
+    # json_schema it answers. function_calling stays available for servers without it.
+    method = {} if isinstance(llm, FakeLLM) else {"method": settings.llm_structured_method}
     structured = llm.with_structured_output(schema, include_raw=True, **method)
     result = StructuredResult(value=None)
     attempt_messages = list(messages)

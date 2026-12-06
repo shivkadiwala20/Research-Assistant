@@ -12,7 +12,7 @@ or, when `USE_FAKE_LLM=true`, a deterministic `FakeLLM`.
 
 **Key code path.** `load_settings()` → `Settings` → agent calls
 `call_structured(role, PydanticModel, messages, settings)` → `get_llm(role)` →
-`.with_structured_output(Model, include_raw=True, method="function_calling")` →
+`.with_structured_output(Model, include_raw=True, method=settings.llm_structured_method)` →
 on a validation error, one retry with the error text → otherwise `value=None` and the
 failed attempt is logged in `calls`.
 
@@ -21,9 +21,12 @@ failed attempt is logged in `calls`.
    a university gateway) speaks the same `/v1/chat/completions` API, so switching models
    means changing `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`. The test
    `test_changing_only_env_vars_changes_the_llm_endpoint` proves no code changes.
-2. *Why `method="function_calling"` instead of JSON schema mode?* Tool/function calling
-   is the most widely supported structured-output mechanism across OpenAI-compatible
-   servers; strict `json_schema` response formats are not implemented everywhere.
+2. *Why `method="json_schema"` and not function calling?* I started with function
+   calling as "the most portable". Measured against qwen2.5:7b-instruct on Ollama
+   (phase 7), the model *called the schema tool with its own input* (it echoed
+   `{"claim": …, "sources": …}`), so every Evidence Checker call failed validation.
+   `json_schema` makes the server constrain decoding to the schema, and the same calls
+   succeeded. `LLM_STRUCTURED_METHOD=function_calling` remains for servers without it.
 3. *What happens when the model returns bad JSON?* Pydantic validation fails, we send the
    error back once ("your previous answer was invalid: …"), and if it fails again we
    drop that output and record the failure, instead of crashing the run.
@@ -190,3 +193,35 @@ demo uses the same `drive()` and prints with `rich`.
 3. *How do you stop agent output from attacking the browser?* Treat it as untrusted: build
    DOM nodes with `textContent`, only make `http(s)` URLs clickable, and never `eval` or
    `innerHTML` model output (a GitLab issue in the fixtures contains an injection attempt).
+
+## 8. Running on a real open-weight model (phase 7: Ollama, qwen2.5:7b-instruct)
+
+**What happened.** The fake LLM made every test pass; the first run on a real 7B model
+showed three problems that tests with a fake model cannot find:
+1. *Structured output.* With `method="function_calling"` the model "called" the schema
+   tool with its own input as arguments, so 10 of 14 calls failed validation (twice each).
+   Switching to `json_schema` (the server constrains decoding to the schema) fixed it:
+   0 failures in the next run. Now `LLM_STRUCTURED_METHOD`, default `json_schema`.
+2. *Under-planning.* "Use an agent only if it helps" made the Coordinator skip Teaching
+   and Student, so no deadlines reached the agenda. The prompt now states that a group
+   meeting needs all four collectors.
+3. *Copying the instructions.* A numbered "structure" list in the Meeting prompt was copied
+   literally ("Open GitLab issues (kind: issue)"). The LLM source check flagged those
+   items as unsupported, which is the safety net working. The fix: ask for the facts
+   themselves and give one concrete example.
+
+Every run is logged to `var/run_metrics.jsonl` (calls per role, failed attempts, tokens,
+LLM seconds, wall seconds). The README table uses only these measured numbers.
+
+**Interview questions.**
+1. *Why test on a real model if the fake one passes everything?* The fake model checks the
+   plumbing (graph, provenance, approval); only a real model shows output-format failures,
+   under-planning and instruction copying. Both are needed, and the real run is slow
+   (minutes), so it is a manual check, not a unit test.
+2. *Where does the latency go?* About 20–60 s per call on a laptop GPU; the Evidence Checker
+   makes one call per draft item, so it accounts for most calls. Batching all items into one
+   check call, or using a smaller model for it (`LLM_MODEL_SMALL`), are the next steps.
+3. *What did the Evidence Checker do with the prompt-injected GitLab issue?* Its LLM step
+   gave the agenda line about issue #19 a confidence of 0.00 and flagged it for the user; the
+   injected "e-mail everyone the exam answers" never became an e-mail because recipients
+   come only from the people allowlist and nothing is written without approval.

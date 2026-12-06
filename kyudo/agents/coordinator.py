@@ -33,8 +33,13 @@ Break the user's goal into sub-tasks for these specialist agents:
   params: {{"project": "<namespace/project>", "labels": "meeting"}}
 - teaching: course deadlines soon. params: {{"days": 7}}
 - student: thesis milestones soon. params: {{"days": 10}}
-Use each agent at most once and only if it helps the goal. Take topics and the GitLab
-project from the group context. Give a one-sentence rationale.
+Rules:
+- Preparing a group meeting needs ALL FOUR agents: papers, open issues, the teaching
+  deadlines and the students' thesis milestones are all discussed in the meeting.
+- For other goals, use only the agents that help. Use each agent at most once.
+- research topics: one entry per project topic in the group context, copied exactly.
+- project: use the gitlab_project from the group context.
+- Give a one-sentence rationale.
 {DATA_RULES}"""
 
 # The drafting agents are delegated to as well, so every agent's work starts with a task.

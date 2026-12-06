@@ -97,3 +97,47 @@ def test_structured_call_gives_up_after_one_retry(settings):
     )
     assert result.value is None
     assert len(result.calls) == 2
+
+
+class _RecordingLLM:
+    """Stands in for ChatOpenAI and records how structured output was requested."""
+
+    def __init__(self):
+        self.kwargs = None
+
+    def with_structured_output(self, schema, **kwargs):
+        self.kwargs = kwargs
+        outer = self
+
+        class _Runnable:
+            async def ainvoke(self, messages):
+                return {"raw": None, "parsed": schema(answer="ok"), "parsing_error": None}
+
+        outer.runnable = _Runnable()
+        return outer.runnable
+
+
+class _Answer(BaseModel):
+    answer: str
+
+
+def test_structured_output_method_defaults_to_json_schema_and_is_configurable():
+    """Small open models (qwen2.5-7B) echo the input when the schema is offered as a
+    tool; json_schema mode (constrained decoding on Ollama/vLLM) fixes that."""
+    default = load_settings(env={"USE_FAKE_LLM": "false"}, env_file=None)
+    assert default.llm_structured_method == "json_schema"
+    rec = _RecordingLLM()
+    asyncio.run(call_structured("coordinator", _Answer, [("human", "hi")], default, llm=rec))
+    assert rec.kwargs["method"] == "json_schema"
+
+    tools = load_settings(env={"LLM_STRUCTURED_METHOD": "function_calling"}, env_file=None)
+    rec = _RecordingLLM()
+    asyncio.run(call_structured("coordinator", _Answer, [("human", "hi")], tools, llm=rec))
+    assert rec.kwargs["method"] == "function_calling"
+
+
+def test_unknown_structured_output_method_is_rejected():
+    import pytest
+
+    with pytest.raises(ValueError, match="LLM_STRUCTURED_METHOD"):
+        load_settings(env={"LLM_STRUCTURED_METHOD": "magic"}, env_file=None)

@@ -29,6 +29,7 @@ class Settings:
     llm_api_key: str
     llm_model: str
     llm_model_small: str | None
+    llm_structured_method: Literal["json_schema", "function_calling"]
     use_fake_llm: bool
     # Data sources
     data_mode: Literal["fixtures", "live"]
@@ -128,12 +129,19 @@ def load_settings(
     if transport not in ("stdio", "memory"):
         raise ValueError(f"KYUDO_MCP_TRANSPORT must be 'stdio' or 'memory', got {transport!r}")
 
+    method = get("LLM_STRUCTURED_METHOD", "json_schema")
+    if method not in ("json_schema", "function_calling"):
+        raise ValueError(
+            f"LLM_STRUCTURED_METHOD must be 'json_schema' or 'function_calling', got {method!r}"
+        )
+
     var = PROJECT_ROOT / "var"
     return Settings(
         llm_base_url=get("LLM_BASE_URL", "http://localhost:11434/v1"),
         llm_api_key=get("LLM_API_KEY", "ollama"),
         llm_model=get("LLM_MODEL", "qwen2.5:7b-instruct"),
         llm_model_small=get("LLM_MODEL_SMALL") or None,
+        llm_structured_method=method,  # type: ignore[arg-type]
         use_fake_llm=_bool(merged.get("USE_FAKE_LLM"), default=False),
         data_mode=data_mode,  # type: ignore[arg-type]
         today=today,

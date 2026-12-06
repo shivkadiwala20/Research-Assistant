@@ -19,6 +19,13 @@ Draft the agenda and the action items for the group meeting, using ONLY the fact
 the data. Every agenda item and every action item must list in "finding_ids" the ids
 of the facts it is based on (copy them exactly from the data). Do not add items that
 no fact supports. "owner" must be a person id from "people" or null. Keep items short.
+Write the facts themselves into each item, never a category name. Example of a good
+agenda item: "Open issues: #14 SPARQL query misses open action items; #17 Prepare demo
+for the project review". Build the agenda in this order, skipping a part with no facts:
+first the open action items from the last meeting, then all open GitLab issues in one
+item, then all deadlines and thesis milestones in one item (with their dates), then the
+3 new papers with the highest confidence in one item.
+Action items: one per deadline or milestone, owner = that fact's "about".
 {DATA_RULES}"""
 
 
