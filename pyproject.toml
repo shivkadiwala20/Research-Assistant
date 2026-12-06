@@ -59,4 +59,6 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]  # import `kyudo` from the repo root without relying on an editable install
+# rdflib 7.6's own TriG serializer still calls its deprecated APIs; not our code.
+filterwarnings = ["ignore::DeprecationWarning:rdflib.*"]
 markers = ["live: needs network access (skipped unless KYUDO_LIVE_TESTS=1)"]

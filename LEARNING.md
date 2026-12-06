@@ -42,3 +42,34 @@ we validate at every boundary.
    model's: code assigns them so they are unique and cannot be spoofed.
 3. *How are untrusted texts kept as data?* `kyudo/prompts.py:wrap_untrusted` JSON-encodes
    them in a `<data>` block and escapes `</`, so an attacker cannot close the block.
+
+## 3. Knowledge graph and provenance (`kyudo/kg/`)
+
+**What it does.** An rdflib `Dataset` (a set of named graphs) is the agents' shared
+memory. Each run writes into its own named graph `kyudo:run/<run_id>`; long-lived facts
+(people, open action items from past minutes) live in `kyudo:graph/group`. Every finding
+carries W3C PROV-O provenance: `prov:wasDerivedFrom` (source), `prov:wasAttributedTo`
+(agent), `prov:generatedAtTime`, `prov:wasGeneratedBy` (the sub-task activity), plus
+`kyudo:confidence` and `kyudo:verification`. A SHACL shape (`shapes.ttl`) enforces the
+first four, so a finding without a source is refused (`InvalidFinding`) and never stored.
+A2A messages are stored too, as `prov:Activity` nodes, so the agents' conversation is
+part of the audit trail. The dataset is saved as a TriG file (`var/kg.trig`).
+
+**Key code path.** `KnowledgeGraph.add_finding(f, run_id)` → `finding_triples(f)` builds
+the RDF in a scratch graph → `pyshacl.validate(scratch, shacl_graph=shapes)` → only if
+it conforms are the triples copied into the run graph. Reading: `kg.sparql(queries.X,
+run=...)` with *bound* variables (no string formatting). `provenance(id)` joins the
+finding, its activity and the messages of that task (`queries.MESSAGE_CHAIN`).
+
+**Interview questions.**
+1. *Why RDF instead of a SQL table?* Findings from different agents have different
+   shapes and link to people, projects, tasks and messages. RDF lets us add new kinds of
+   facts and links without migrations, PROV-O gives a standard vocabulary for provenance
+   that other tools understand, and SPARQL can follow the links (finding → activity →
+   message) in one query.
+2. *Why validate each finding separately with SHACL?* We validate the finding's triples
+   *before* they enter the graph, so the shared memory never contains an unsourced fact.
+   Validating the whole graph after the fact would mean cleaning up afterwards.
+3. *Why named graphs?* One graph per run isolates the agents' work for that run (easy to
+   query, to show and to delete), while `default_union=True` still lets the Evidence
+   Checker and the "Why?" panel find a finding anywhere.

@@ -1,0 +1,38 @@
+@prefix sh:    <http://www.w3.org/ns/shacl#> .
+@prefix prov:  <http://www.w3.org/ns/prov#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix kyudo: <https://example.org/kyudo#> .
+
+# "No source, no statement": every finding must say where it came from (source),
+# who produced it (agent), when, and how confident we are (0..1).
+kyudo:FindingShape
+    a sh:NodeShape ;
+    sh:targetClass kyudo:Finding ;
+    sh:property [
+        sh:path prov:wasDerivedFrom ;
+        sh:minCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:message "Finding needs a source: prov:wasDerivedFrom <IRI>" ;
+    ] ;
+    sh:property [
+        sh:path prov:wasAttributedTo ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:message "Finding needs exactly one agent: prov:wasAttributedTo" ;
+    ] ;
+    sh:property [
+        sh:path prov:generatedAtTime ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:dateTime ;
+        sh:message "Finding needs one timestamp: prov:generatedAtTime xsd:dateTime" ;
+    ] ;
+    sh:property [
+        sh:path kyudo:confidence ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 1 ;
+        sh:message "Finding needs kyudo:confidence between 0 and 1" ;
+    ] .

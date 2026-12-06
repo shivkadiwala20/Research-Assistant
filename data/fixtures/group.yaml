@@ -2,6 +2,8 @@
 source_url: https://gitlab.example/demo-lab/admin/-/blob/main/group.yaml
 name: Demo Lab
 gitlab_project: demo-lab/kyudo-demo
+# where past minutes live (fixture copies are in data/fixtures/minutes/)
+minutes_url: https://gitlab.example/demo-lab/admin/-/blob/main/minutes/
 people:
   - id: person/prof-a
     name: Prof. A
