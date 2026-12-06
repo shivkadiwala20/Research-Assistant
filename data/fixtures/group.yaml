@@ -1,0 +1,34 @@
+# FICTIONAL research group used by the offline demo. Not real people.
+source_url: https://gitlab.example/demo-lab/admin/-/blob/main/group.yaml
+name: Demo Lab
+gitlab_project: demo-lab/kyudo-demo
+people:
+  - id: person/prof-a
+    name: Prof. A
+    email: prof.a@demo-lab.example
+    role: professor
+  - id: person/postdoc-c
+    name: Postdoc C
+    email: postdoc.c@demo-lab.example
+    role: postdoc
+  - id: person/phd-b
+    name: PhD Student B
+    email: phd.b@demo-lab.example
+    role: phd_student
+  - id: person/student-d
+    name: Student Assistant D
+    email: student.d@demo-lab.example
+    role: student_assistant
+  - id: person/student-e
+    name: Student Assistant E
+    email: student.e@demo-lab.example
+    role: student_assistant
+projects:
+  - id: project/kyudo-demo
+    name: Kyudo demo
+    topic: multi-agent provenance
+    gitlab_project: demo-lab/kyudo-demo
+  - id: project/kg-teaching
+    name: Knowledge graphs in teaching
+    topic: knowledge graph teaching
+    gitlab_project: demo-lab/kg-teaching

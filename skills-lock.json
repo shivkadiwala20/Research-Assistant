@@ -1,0 +1,54 @@
+{
+  "skills": {
+    "ecosystem-primer": {
+      "commit": "6c72e573fe8b45edf8f14141811cea6b23a331d2",
+      "computedHash": "1295913b98828b477ffeb5c7c358e361a927ece43bee4592b3104bc35ec9c33c",
+      "skillPath": "skills/.legacy/ecosystem-primer/SKILL.md",
+      "source": "langchain-ai/langchain-skills",
+      "sourceType": "github"
+    },
+    "langchain-dependencies": {
+      "commit": "6c72e573fe8b45edf8f14141811cea6b23a331d2",
+      "computedHash": "1fc9bea587d8ceaae2b7010770db38493029f064a0066e446a8d832d3edb81bd",
+      "skillPath": "skills/.legacy/langchain-dependencies/SKILL.md",
+      "source": "langchain-ai/langchain-skills",
+      "sourceType": "github"
+    },
+    "langgraph-fundamentals": {
+      "commit": "6c72e573fe8b45edf8f14141811cea6b23a331d2",
+      "computedHash": "96685d0e58c75ad2be40981e298218ef773b49f6359936d9e8e36be3fe5a6e9d",
+      "skillPath": "skills/.legacy/langgraph-fundamentals/SKILL.md",
+      "source": "langchain-ai/langchain-skills",
+      "sourceType": "github"
+    },
+    "langgraph-human-in-the-loop": {
+      "commit": "6c72e573fe8b45edf8f14141811cea6b23a331d2",
+      "computedHash": "670d4ec660b3283bded446f8180a50f7820f10fb4e78ad57bfc0ecd79b027e32",
+      "skillPath": "skills/.legacy/langgraph-human-in-the-loop/SKILL.md",
+      "source": "langchain-ai/langchain-skills",
+      "sourceType": "github"
+    },
+    "langgraph-persistence": {
+      "commit": "6c72e573fe8b45edf8f14141811cea6b23a331d2",
+      "computedHash": "92a060abd9119241fca2ebb175cbd32abd4a2a8e194a140e9814ad109a79a584",
+      "skillPath": "skills/.legacy/langgraph-persistence/SKILL.md",
+      "source": "langchain-ai/langchain-skills",
+      "sourceType": "github"
+    },
+    "mcp-builder": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "5a699fa929d99d7e6b1ebe10f13bf960d9ad452b70bd0733efd5d1de9524e285",
+      "skillPath": "skills/mcp-builder/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "tdd": {
+      "commit": "f72828b1963140a33111a18bb3c4c64ebac305bc",
+      "computedHash": "e3e0f78ff1c2d52ffefa0378baa1e80e129d359288cf9a56f4e59afcd2aac86c",
+      "skillPath": "skills/engineering/tdd/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

@@ -1,0 +1,62 @@
+[project]
+name = "kyudo-core"
+version = "0.1.0"
+description = "Kyudo core demo: a LangGraph multi-agent assistant for research groups, with a knowledge graph, provenance and human approval."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+# Every dependency is pinned to the exact version uv resolved on 2026-12-06,
+# so the demo behaves the same on every laptop. Upgrade on purpose, not by accident.
+dependencies = [
+    # Orchestration (StateGraph, Send, interrupt, Command) + durable checkpoints.
+    "langgraph==1.2.25",
+    "langgraph-checkpoint-sqlite==3.1.3",
+    # LLM client for any OpenAI-compatible endpoint (Ollama, vLLM, university servers).
+    "langchain-core==1.9.1",
+    "langchain-openai==1.8.7",
+    # MCP server (FastMCP) and the LangChain client adapter for it.
+    "mcp==1.30.0",
+    "langchain-mcp-adapters==0.3.2",
+    # REST calls + arXiv Atom parsing.
+    "httpx==0.29.0",
+    "feedparser==6.0.14",
+    # Knowledge graph, SPARQL and SHACL validation.
+    "rdflib==7.6.0",
+    "pyshacl==0.40.2",
+    # Fixture formats.
+    "icalendar==7.3.2",
+    "pyyaml==6.0.4",
+    # API + live event stream for the browser.
+    "fastapi==0.165.2",
+    "uvicorn==0.55.0",
+    "sse-starlette==3.7.1",
+    # Data models.
+    "pydantic==2.14.4",
+    # Coloured terminal output for scripts/demo.py (approved extra).
+    "rich==15.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["kyudo"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".claude"]  # vendored skill scripts are not our code
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]  # import `kyudo` from the repo root without relying on an editable install
+markers = ["live: needs network access (skipped unless KYUDO_LIVE_TESTS=1)"]
