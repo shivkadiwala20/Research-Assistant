@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- FIXTURE DATA: these entries are invented for offline tests. They are not real papers. -->
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>arXiv fixture feed (not real data)</title>
+  <entry>
+    <id>https://arxiv.example/abs/fixture-0001</id>
+    <updated>2026-12-01T00:00:00Z</updated>
+    <published>2026-12-01T00:00:00Z</published>
+    <title>[FIXTURE] Provenance tracking for multi-agent assistants</title>
+    <summary>Fixture abstract about recording PROV-O provenance for facts produced by cooperating agents.</summary>
+    <author><name>Fixture Author One</name></author>
+    <link href="https://arxiv.example/abs/fixture-0001" rel="alternate" type="text/html"/>
+  </entry>
+  <entry>
+    <id>https://arxiv.example/abs/fixture-0002</id>
+    <updated>2026-11-28T00:00:00Z</updated>
+    <published>2026-11-28T00:00:00Z</published>
+    <title>[FIXTURE] Knowledge graph exercises for teaching SPARQL</title>
+    <summary>Fixture abstract about using small knowledge graphs in university teaching.</summary>
+    <author><name>Fixture Author Two</name></author>
+    <link href="https://arxiv.example/abs/fixture-0002" rel="alternate" type="text/html"/>
+  </entry>
+  <entry>
+    <id>https://arxiv.example/abs/fixture-0003</id>
+    <updated>2026-11-20T00:00:00Z</updated>
+    <published>2026-11-20T00:00:00Z</published>
+    <title>[FIXTURE] Benchmarking open-weight models for structured output</title>
+    <summary>Fixture abstract about JSON schema adherence of small local models.</summary>
+    <author><name>Fixture Author Three</name></author>
+    <link href="https://arxiv.example/abs/fixture-0003" rel="alternate" type="text/html"/>
+  </entry>
+</feed>

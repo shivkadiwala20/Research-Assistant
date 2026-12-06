@@ -1,0 +1,26 @@
+# FICTIONAL theses supervised by Demo Lab.
+source_url: https://gitlab.example/demo-lab/theses/-/blob/main/theses.yaml
+theses:
+  - id: thesis/phd-b
+    title: "PhD thesis (fixture): provenance-aware assistants"
+    student: person/phd-b
+    supervisor: person/prof-a
+    milestones:
+      - title: Thesis abstract due
+        due: 2026-12-11   # Friday of the demo week
+  - id: thesis/student-d
+    title: "Master's thesis (fixture): SPARQL for teaching data"
+    student: person/student-d
+    supervisor: person/postdoc-c
+    milestones:
+      - title: Literature review draft due
+        due: 2026-12-15
+      - title: Final submission
+        due: 2027-03-31
+  - id: thesis/student-e
+    title: "Bachelor's thesis (fixture): agent message logs"
+    student: person/student-e
+    supervisor: person/postdoc-c
+    milestones:
+      - title: Thesis registration
+        due: 2027-01-20

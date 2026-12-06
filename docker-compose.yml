@@ -1,0 +1,24 @@
+# Optional (phase 8b): Apache Jena Fuseki as the knowledge-graph store.
+#
+#   echo "FUSEKI_ADMIN_PASSWORD=<choose one>" >> .env     # .env is gitignored
+#   docker compose up -d fuseki
+#   KG_STORE=fuseki uv run python scripts/demo.py --offline
+#
+# Image: secoresearch/fuseki (Apache publishes no official Fuseki image on Docker Hub).
+# Dataset "ds" uses TDB with unionDefaultGraph=true, so queries without GRAPH { } see all
+# named graphs, the same as the local rdflib store with default_union=True.
+# Bound to 127.0.0.1 only: the SPARQL Update endpoint has no authentication.
+services:
+  fuseki:
+    image: secoresearch/fuseki:6.3.0
+    ports:
+      - "127.0.0.1:3030:3030"
+    environment:
+      ADMIN_PASSWORD: ${FUSEKI_ADMIN_PASSWORD:?set FUSEKI_ADMIN_PASSWORD in .env}
+      ENABLE_UPDATE: "true"
+      QUERY_TIMEOUT: "60000"
+    volumes:
+      - fuseki-data:/fuseki-base/databases
+
+volumes:
+  fuseki-data:

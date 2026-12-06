@@ -1,0 +1,29 @@
+{
+  "_comment": "FIXTURE DATA: invented entries in the shape of the DBLP search API. Not real publications.",
+  "result": {
+    "query": "fixture",
+    "hits": {
+      "@total": "2",
+      "hit": [
+        {
+          "info": {
+            "title": "[FIXTURE] Multi-agent provenance in research workflows.",
+            "authors": {"author": [{"text": "Fixture Author Four"}, {"text": "Fixture Author Five"}]},
+            "venue": "Fixture Workshop",
+            "year": "2026",
+            "url": "https://dblp.example/rec/fixture/1"
+          }
+        },
+        {
+          "info": {
+            "title": "[FIXTURE] Teaching with knowledge graph sandboxes.",
+            "authors": {"author": {"text": "Fixture Author Six"}},
+            "venue": "Fixture Conference",
+            "year": "2025",
+            "url": "https://dblp.example/rec/fixture/2"
+          }
+        }
+      ]
+    }
+  }
+}

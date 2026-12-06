@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Kyudo · group meeting assistant (demo)</title>
+<style>
+  :root {
+    --bg: #FBF7F4; --ink: #1C1C1C; --muted: #6B6560; --line: #E8E1DB;
+    --card: #FFFFFF; --accent: #EF5E4B; --accent-soft: #FDECE9;
+    --ok: #2F7D4F; --ok-soft: #E7F3EC; --warn: #A8641A; --warn-soft: #FBF1E4;
+    --radius: 6px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 20px 24px 8px; max-width: 1240px; margin: 0 auto; }
+  header h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
+  header h1 span { color: var(--accent); }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  main { max-width: 1240px; margin: 0 auto; padding: 8px 24px 48px; display: grid;
+         grid-template-columns: 1fr 1fr; gap: 16px; }
+  .full { grid-column: 1 / -1; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+          padding: 16px 18px; }
+  .card h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase;
+             letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+  .goal { display: flex; gap: 10px; }
+  .goal input { flex: 1; font: inherit; padding: 10px 12px; border: 1px solid var(--line);
+                border-radius: var(--radius); background: #fff; color: var(--ink); }
+  button { font: inherit; border-radius: var(--radius); border: 1px solid var(--line);
+           background: #fff; color: var(--ink); padding: 6px 12px; cursor: pointer; }
+  button:hover { border-color: var(--ink); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff;
+                   padding: 10px 18px; font-weight: 600; }
+  button.primary:disabled { opacity: .5; cursor: default; }
+  button.small { padding: 3px 9px; font-size: 13px; }
+  button.on-approve { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+  button.on-edit { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+  button.on-reject { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .muted { color: var(--muted); }
+  .empty { color: var(--muted); font-size: 13px; }
+  ol.plan { margin: 0; padding-left: 20px; } ol.plan li { margin: 4px 0; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 10px;
+         background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
+  .agents { list-style: none; margin: 0; padding: 0; }
+  .agents li { display: grid; grid-template-columns: 14px 170px 1fr; gap: 8px;
+               padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .agents li:last-child { border-bottom: 0; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); margin-top: 6px; }
+  .dot.working { background: var(--accent); }
+  .dot.done { background: var(--ink); }
+  .dot.error { background: #B3261E; }
+  .agent-detail { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+  .log { max-height: 360px; overflow: auto; font-size: 13px; }
+  .msg { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .msg:last-child { border-bottom: 0; }
+  .perf { font-weight: 600; }
+  .perf.source_request, .perf.rejected { color: var(--accent); }
+  .perf.source_response { color: var(--warn); }
+  .section-title { font-weight: 600; margin: 14px 0 6px; }
+  .item { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px;
+          margin: 8px 0; background: #fff; }
+  .item .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .item pre { white-space: pre-wrap; margin: 6px 0 0; font: inherit; font-size: 14px; }
+  .item textarea { width: 100%; min-height: 70px; margin-top: 8px; font: inherit;
+                   padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); }
+  .flag { color: var(--warn); font-size: 13px; margin-top: 4px; }
+  .removed { opacity: .85; background: var(--bg); }
+  .removed .text { text-decoration: line-through; }
+  .reason { color: var(--accent); font-size: 13px; margin-top: 4px; }
+  .actions-bar { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+  .files li { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+  .metrics { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  #why { position: fixed; top: 0; right: 0; height: 100%; width: min(460px, 100%);
+         background: #fff; border-left: 1px solid var(--line); padding: 18px; overflow: auto;
+         transform: translateX(100%); transition: transform .15s ease; z-index: 10; }
+  #why.open { transform: none; }
+  #why h3 { margin: 0 0 4px; font-size: 16px; }
+  .prov { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px;
+          margin: 10px 0; font-size: 14px; }
+  .prov dl { display: grid; grid-template-columns: 110px 1fr; gap: 2px 8px; margin: 6px 0 0; }
+  .prov dt { color: var(--muted); } .prov dd { margin: 0; overflow-wrap: anywhere; }
+  .badge { font-size: 12px; padding: 1px 7px; border-radius: 10px; }
+  .badge.Verified { background: var(--ok-soft); color: var(--ok); }
+  .badge.NotChecked { background: var(--bg); color: var(--muted); }
+  .badge.NoSource { background: var(--accent-soft); color: var(--accent); }
+  a { color: var(--accent); }
+  .error-box { color: #B3261E; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kyudo <span>·</span> group meeting assistant</h1>
+  <p>Demo of a multi-agent system: LangGraph agents, MCP tools, a provenance knowledge graph,
+     and nothing happens without your approval.</p>
+</header>
+
+<main>
+  <section class="card full">
+    <div class="goal">
+      <input id="goal" value="Prepare Thursday's group meeting" aria-label="Goal">
+      <button id="run" class="primary">Run</button>
+    </div>
+    <div id="status" class="metrics"></div>
+  </section>
+
+  <section class="card">
+    <h2>Plan</h2>
+    <div id="plan" class="empty">The Coordinator's sub-tasks appear here.</div>
+  </section>
+
+  <section class="card">
+    <h2>Agents</h2>
+    <ul id="agents" class="agents"></ul>
+  </section>
+
+  <section class="card full">
+    <h2>Agent messages (A2A)</h2>
+    <div id="log" class="log"><div class="empty">Delegations, results and source requests appear here.</div></div>
+  </section>
+
+  <section class="card full">
+    <h2>Draft for your approval</h2>
+    <div id="draft" class="empty">The checked draft appears here. Nothing is written before you approve.</div>
+  </section>
+
+  <section class="card full" id="files-card" hidden>
+    <h2>Written after approval</h2>
+    <ul id="files" class="files"></ul>
+  </section>
+</main>
+
+<aside id="why" aria-live="polite">
+  <button class="small" id="why-close" style="float:right">Close</button>
+  <h3>Why?</h3>
+  <div class="muted" style="font-size:13px">Provenance of the facts behind this item.</div>
+  <div id="why-body"></div>
+</aside>
+
+<script>
+// ----- tiny DOM helper: all text goes through textContent (never innerHTML) ---------
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null) node.setAttribute(k, v);
+  }
+  for (const c of children.flat()) {
+    if (c === null || c === undefined || c === false) continue;
+    node.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return node;
+}
+const $ = (id) => document.getElementById(id);
+
+const AGENTS = [
+  ["coordinator", "Coordinator"], ["research", "Research agent"], ["project", "Project agent"],
+  ["teaching", "Teaching agent"], ["student", "Student agent"], ["meeting", "Meeting agent"],
+  ["communication", "Communication agent"], ["evidence_checker", "Evidence Checker"],
+  ["execute", "Execute (after approval)"],
+];
+const NAME = Object.fromEntries(AGENTS.concat([["human", "Human"]]));
+
+const state = { runId: null, received: 0, draft: null, decisions: {}, messages: [], es: null };
+
+function resetUi() {
+  state.received = 0; state.draft = null; state.decisions = {}; state.messages = [];
+  $("plan").replaceChildren(el("div", { class: "empty" }, "Planning…"));
+  $("log").replaceChildren();
+  $("draft").replaceChildren(el("div", { class: "empty" }, "Agents are working…"));
+  $("draft").inert = false; $("draft").style.opacity = "";
+  $("files-card").hidden = true; $("files").replaceChildren(); $("status").textContent = "";
+  $("agents").replaceChildren(...AGENTS.map(([id, name]) =>
+    el("li", { id: "agent-" + id },
+       el("span", { class: "dot" }), el("span", {}, name),
+       el("span", { class: "agent-detail" }, "waiting"))));
+}
+
+// ----- run + live events -----------------------------------------------------------
+async function startRun() {
+  const goal = $("goal").value.trim();
+  if (!goal) return;
+  $("run").disabled = true;
+  resetUi();
+  const r = await fetch("/runs", { method: "POST", headers: { "Content-Type": "application/json" },
+                                   body: JSON.stringify({ goal }) });
+  if (!r.ok) { showError(await r.text()); $("run").disabled = false; return; }
+  state.runId = (await r.json()).run_id;
+  $("status").textContent = "Run " + state.runId;
+  listen();
+}
+
+function listen() {
+  if (state.es) state.es.close();
+  const es = new EventSource(`/runs/${state.runId}/events?start=${state.received}`);
+  state.es = es;
+  es.onmessage = (e) => {
+    state.received++;
+    const ev = JSON.parse(e.data);
+    handle(ev);
+    if (["awaiting_approval", "done", "error"].includes(ev.type)) es.close();
+  };
+  es.onerror = () => es.close(); // the server ends the stream when the run pauses
+}
+
+function handle(ev) {
+  switch (ev.type) {
+    case "plan": renderPlan(ev.plan); break;
+    case "agent": updateAgent(ev); break;
+    case "message": addMessage(ev); break;
+    case "awaiting_approval": renderDraft(ev.draft); showMetrics(ev.metrics); $("run").disabled = false; break;
+    case "executed": renderFiles(ev); break;
+    case "done": if (ev.executed) renderFiles(ev.executed); showMetrics(ev.metrics); break;
+    case "error": showError(ev.detail || "the run failed"); $("run").disabled = false; break;
+  }
+}
+
+function renderPlan(plan) {
+  $("plan").replaceChildren(
+    el("div", { class: "muted", style: "margin-bottom:6px" }, plan.rationale),
+    el("ol", { class: "plan" }, plan.subtasks.map((st) =>
+      el("li", {}, el("span", { class: "tag" }, NAME[st.agent] || st.agent), " ", st.instruction))));
+}
+
+function updateAgent(ev) {
+  const li = $("agent-" + ev.agent);
+  if (!li) return;
+  const [dot, , detail] = li.children;
+  dot.className = "dot " + ({ started: "working", tool_call: "working", findings: "working",
+                              done: "done", error: "error" }[ev.status] || "");
+  let text = ev.detail || ev.status;
+  if (ev.status === "findings") text = `${ev.count} finding(s)` + (ev.labels?.length ? ": " + ev.labels.join("; ") : "");
+  if (ev.status === "started" && !ev.detail) text = "started";
+  detail.textContent = text;
+}
+
+function addMessage(m) {
+  state.messages.push(m);
+  const c = m.content || {};
+  const summary = c.instruction || c.summary || c.reason || c.note || c.text || "";
+  $("log").append(el("div", { class: "msg" },
+    el("span", {}, NAME[m.sender] || m.sender, " → ", NAME[m.recipient] || m.recipient, "  "),
+    el("span", { class: "perf " + m.performative }, m.performative), "  ",
+    el("span", { class: "muted" }, summary)));
+  $("log").scrollTop = $("log").scrollHeight;
+}
+
+// ----- the draft + decisions -------------------------------------------------------
+function renderDraft(draft) {
+  state.draft = draft;
+  const box = $("draft");
+  box.replaceChildren();
+  box.classList.remove("empty");
+  box.inert = false; box.style.opacity = "";
+  const section = (title, items, kind) => {
+    box.append(el("div", { class: "section-title" }, title));
+    if (!items.length) box.append(el("div", { class: "empty" }, "none"));
+    items.forEach((item) => box.append(renderItem(item, kind)));
+  };
+  section("Agenda", draft.agenda, "agenda");
+  section("Action items", draft.action_items, "action");
+  section("E-mails (written to outbox/ only after approval)", draft.emails, "email");
+  if (draft.removed_items.length) {
+    box.append(el("div", { class: "section-title" }, "Removed by the Evidence Checker"));
+    draft.removed_items.forEach((r) => box.append(
+      el("div", { class: "item removed" },
+         el("div", { class: "text" }, r.text),
+         el("div", { class: "reason" }, r.reason),
+         el("div", { class: "row" }, el("button", { class: "small", onclick: () => whyRemoved(r) }, "Why?")))));
+  }
+  box.append(el("div", { class: "actions-bar" },
+    el("button", { onclick: approveAll }, "Approve all"),
+    el("button", { class: "primary", id: "submit", onclick: submitDecisions }, "Send decisions"),
+    el("span", { class: "muted", id: "decision-count" }, "")));
+  updateCount();
+}
+
+function renderItem(item, kind) {
+  const body = kind === "email"
+    ? [el("div", {}, el("strong", {}, item.subject)),
+       el("div", { class: "muted" }, "To: " + item.to.join(", ")),
+       el("pre", {}, item.body)]
+    : [el("div", {}, item.text),
+       item.owner ? el("div", { class: "muted" }, "Owner: " + item.owner + (item.due ? " · due " + item.due : "")) : null];
+  const editField = kind === "email" ? item.body : item.text;
+  const textarea = el("textarea", { hidden: "" });
+  textarea.value = editField;
+  textarea.addEventListener("input", () => {
+    state.decisions[item.id] = { item_id: item.id, action: "edit", edited_text: textarea.value };
+  });
+  const buttons = {};
+  const choose = (action) => {
+    if (action === "edit") {
+      textarea.hidden = false;
+      state.decisions[item.id] = { item_id: item.id, action: "edit", edited_text: textarea.value };
+    } else {
+      textarea.hidden = true;
+      state.decisions[item.id] = { item_id: item.id, action };
+    }
+    for (const [a, b] of Object.entries(buttons)) b.className = "small" + (a === action ? " on-" + a : "");
+    updateCount();
+  };
+  for (const a of ["approve", "edit", "reject"])
+    buttons[a] = el("button", { class: "small", onclick: () => choose(a) }, a[0].toUpperCase() + a.slice(1));
+  const node = el("div", { class: "item", "data-id": item.id }, body,
+    item.flag ? el("div", { class: "flag" }, "⚠ " + item.flag) : null,
+    el("div", { class: "row" }, Object.values(buttons),
+       el("button", { class: "small", onclick: () => why(item) }, "Why?"),
+       el("span", { class: "muted", style: "font-size:12px" }, item.finding_ids.length + " source(s)")),
+    textarea);
+  node._choose = choose;
+  return node;
+}
+
+function approveAll() {
+  document.querySelectorAll("#draft .item:not(.removed)").forEach((n) => n._choose("approve"));
+}
+
+function updateCount() {
+  const n = Object.keys(state.decisions).length;
+  const total = state.draft ? state.draft.agenda.length + state.draft.action_items.length + state.draft.emails.length : 0;
+  const c = $("decision-count");
+  if (c) c.textContent = `${n} of ${total} decided · undecided items are not executed`;
+}
+
+async function submitDecisions() {
+  $("submit").disabled = true;
+  const r = await fetch(`/runs/${state.runId}/decision`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(Object.values(state.decisions)) });
+  if (!r.ok) { showError(await r.text()); $("submit").disabled = false; return; }
+  const body = await r.json();
+  $("draft").inert = true; // decisions are final: the run has been executed
+  $("draft").style.opacity = ".7";
+  if (body.executed) renderFiles(body.executed);
+  listen(); // replay the execute events we have not seen yet
+}
+
+function renderFiles(executed) {
+  $("files-card").hidden = false;
+  const items = executed.emails.map((p) => el("li", {}, p));
+  if (executed.minutes) items.push(el("li", {}, executed.minutes));
+  if (!items.length) items.push(el("li", { class: "muted" }, "nothing was approved, so nothing was written"));
+  $("files").replaceChildren(...items);
+}
+
+function showMetrics(m) {
+  if (!m) return;
+  const tokens = m.input_tokens == null ? "tokens not reported" : `${m.input_tokens} in / ${m.output_tokens} out tokens`;
+  $("status").textContent = `Run ${state.runId} · ${m.llm_calls} LLM call(s) · ${tokens} · ${m.wall_seconds ?? "?"} s`;
+}
+
+function showError(text) {
+  $("draft").replaceChildren(el("div", { class: "error-box" }, "Error: " + text));
+}
+
+// ----- "Why?" provenance panel -----------------------------------------------------
+function safeLink(url) {
+  return /^https?:\/\//.test(url || "") ? el("a", { href: url, target: "_blank", rel: "noopener" }, url)
+                                        : el("span", {}, url || "none");
+}
+
+async function why(item) {
+  const body = $("why-body");
+  body.replaceChildren(el("div", { class: "muted" }, "Loading…"));
+  $("why").classList.add("open");
+  const cards = [];
+  for (const fid of item.finding_ids) {
+    const r = await fetch("/provenance/" + encodeURIComponent(fid));
+    if (!r.ok) { cards.push(el("div", { class: "prov" }, `${fid}: not found in the knowledge graph`)); continue; }
+    const p = await r.json();
+    cards.push(el("div", { class: "prov" },
+      el("div", {}, el("strong", {}, p.label), " ", el("span", { class: "badge " + p.verification }, p.verification)),
+      el("dl", {},
+        el("dt", {}, "Source"), el("dd", {}, safeLink(p.source_url)),
+        el("dt", {}, "Agent"), el("dd", {}, NAME[p.agent] || p.agent),
+        el("dt", {}, "Retrieved"), el("dd", {}, p.generated_at),
+        el("dt", {}, "Confidence"), el("dd", {}, Math.round(p.confidence * 100) + "%"),
+        el("dt", {}, "Finding id"), el("dd", {}, p.finding_id),
+        el("dt", {}, "Messages"), el("dd", {}, p.messages.length
+          ? el("ol", { style: "margin:0;padding-left:18px" }, p.messages.map((m) =>
+              el("li", {}, `${NAME[m.sender] || m.sender} → ${NAME[m.recipient] || m.recipient}: ${m.performative}`)))
+          : "none (from an earlier meeting)"))));
+  }
+  body.replaceChildren(...(cards.length ? cards : [el("div", { class: "empty" }, "This item cites no finding.")]));
+}
+
+function whyRemoved(r) {
+  const related = state.messages.filter((m) => (m.content || {}).item_id === r.item_id);
+  $("why-body").replaceChildren(el("div", { class: "prov" },
+    el("div", { class: "reason" }, r.reason),
+    el("dl", {}, el("dt", {}, "Messages"), el("dd", {},
+      el("ol", { style: "margin:0;padding-left:18px" }, related.map((m) =>
+        el("li", {}, `${NAME[m.sender] || m.sender} → ${NAME[m.recipient] || m.recipient}: ${m.performative}` +
+                     ((m.content || {}).note ? ` (${m.content.note})` : ""))))))));
+  $("why").classList.add("open");
+}
+
+$("why-close").addEventListener("click", () => $("why").classList.remove("open"));
+$("run").addEventListener("click", startRun);
+$("goal").addEventListener("keydown", (e) => { if (e.key === "Enter") startRun(); });
+resetUi();
+$("plan").replaceChildren(el("div", { class: "empty" }, "The Coordinator's sub-tasks appear here."));
+$("log").replaceChildren(el("div", { class: "empty" }, "Delegations, results and source requests appear here."));
+$("draft").replaceChildren(el("div", { class: "empty" }, "The checked draft appears here. Nothing is written before you approve."));
+</script>
+</body>
+</html>

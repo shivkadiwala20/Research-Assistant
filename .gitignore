@@ -1,0 +1,27 @@
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Secrets: real values live only in .env (see .env.example)
+.env
+
+# Runtime output (never committed)
+outbox/
+var/
+data/minutes/
+audit_log.jsonl
+*.sqlite
+*.sqlite-*
+.cache/
+
+# macOS
+.DS_Store
+
+# Build prompts (kept local, not published)
+Kyudo_core_build_prompt*.md
+
+# Claude Code skills (local tooling, not published)
+.claude/

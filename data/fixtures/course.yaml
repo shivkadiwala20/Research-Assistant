@@ -1,0 +1,16 @@
+# FICTIONAL course taught by Demo Lab.
+source_url: https://gitlab.example/demo-lab/web-engineering/-/blob/main/course.yaml
+course:
+  id: course/web-eng
+  name: Web Engineering (fixture course)
+  lecturer: person/prof-a
+deadlines:
+  - title: Exercise sheet 5 due
+    due: 2026-12-09   # Wednesday of the demo week
+    responsible: person/postdoc-c
+  - title: Exercise sheet 6 published
+    due: 2026-12-16
+    responsible: person/student-d
+  - title: Exam registration closes
+    due: 2027-01-15
+    responsible: person/prof-a
