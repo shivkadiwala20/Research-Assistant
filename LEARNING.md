@@ -101,3 +101,33 @@ actionable message ("set GITLAB_TOKEN (scope read_api)…").
 3. *What happened with DBLP?* On 2026-12-06 dblp.org and its mirrors answered API requests
    with an HTTP 202 anti-bot proof-of-work page. We detect that and return a clear error
    instead of trying to bypass a bot check; the Research agent continues with arXiv.
+
+## 5. Agents and the LangGraph graph (`kyudo/agents/`, `kyudo/graph.py`, `kyudo/runtime.py`)
+
+**What it does.** A LangGraph `StateGraph` implements orchestrator–worker. The
+Coordinator turns the goal into a Pydantic `Plan` and sends one A2A `task` message per
+sub-task; `fan_out()` returns one `Send(agent, payload)` per sub-task, so Research,
+Project, Teaching and Student run **in the same superstep** (in parallel). Each collector
+calls MCP tools deterministically, optionally asks the LLM (Research ranks relevance →
+confidence), writes SHACL-checked findings to the KG and replies with a `result` message.
+Meeting and Communication then read the facts back **only via SPARQL** and draft the
+agenda/action items and reminder e-mails.
+
+**Key code path.** `open_runtime(settings)` (KG + MCP session + `AsyncSqliteSaver`) →
+`build_graph(deps, checkpointer)` → `graph.ainvoke({"goal", "run_id", "today"},
+{"configurable": {"thread_id": run_id}})`. State lists `findings`, `messages`, `llm_calls`
+use `Annotated[list, operator.add]`, so parallel writers append instead of overwrite.
+
+**Interview questions.**
+1. *How do you prove the collectors really run in parallel?* The checkpoint history: the
+   snapshot written after the Coordinator has `next == (research, project, teaching,
+   student)`, i.e. one superstep schedules all four
+   (`test_four_collectors_run_in_the_same_superstep`). They are async nodes, so their
+   tool calls overlap in time.
+2. *Why `Send` instead of four static edges?* The plan is dynamic: the Coordinator decides
+   which agents are needed and with which parameters. `Send` passes each worker its own
+   payload (its sub-task) rather than the whole shared state.
+3. *Why don't Meeting/Communication just read `state["findings"]`?* The knowledge graph is
+   the shared memory: reading via SPARQL means they also see long-lived facts (open
+   action items from past minutes), only see facts that passed SHACL, and every fact they
+   cite has queryable provenance.
