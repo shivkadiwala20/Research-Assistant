@@ -33,6 +33,7 @@ dependencies = [
     "pydantic==2.14.4",
     # Coloured terminal output for scripts/demo.py (approved extra).
     "rich==15.0.0",
+    "a2a-sdk[http-server]==1.4.0",
 ]
 
 [dependency-groups]
@@ -60,5 +61,5 @@ select = ["E", "F", "I", "UP", "B"]
 testpaths = ["tests"]
 pythonpath = ["."]  # import `kyudo` from the repo root without relying on an editable install
 # rdflib 7.6's own TriG serializer still calls its deprecated APIs; not our code.
-filterwarnings = ["ignore::DeprecationWarning:rdflib.*"]
+filterwarnings = ["ignore::DeprecationWarning:rdflib.*", "ignore::DeprecationWarning:a2a.*"]
 markers = ["live: needs network access (skipped unless KYUDO_LIVE_TESTS=1)"]

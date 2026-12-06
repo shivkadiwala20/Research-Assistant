@@ -50,6 +50,8 @@ class Settings:
     user: str
     # Evidence Checker: below this LLM confidence an item is flagged for the user
     evidence_threshold: float
+    # Phase 8a: if set, the Research agent is called remotely over the A2A protocol
+    research_a2a_url: str | None = None
 
     def mcp_env(self) -> dict[str, str]:
         """Environment for the MCP server subprocess (stdio transport).
@@ -159,4 +161,5 @@ def load_settings(
         checkpoint_db=path("KYUDO_CHECKPOINT_DB", var / "checkpoints.sqlite"),
         user=get("KYUDO_USER", "demo-user"),
         evidence_threshold=float(get("KYUDO_EVIDENCE_THRESHOLD", "0.5")),
+        research_a2a_url=get("RESEARCH_A2A_URL") or None,
     )

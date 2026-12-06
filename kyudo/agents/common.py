@@ -65,6 +65,7 @@ def finish_collector(
     findings: list[Finding],
     errors: list[str],
     llm_calls: list[dict] | None = None,
+    via: str | None = None,
 ) -> dict:
     """Write findings to the KG (SHACL-checked) and reply to the Coordinator."""
     run_id, subtask = payload["run_id"], payload["subtask"]
@@ -83,9 +84,8 @@ def finish_collector(
         count=len(stored),
         labels=[f.label for f in stored][:6],
     )
-    reply = a2a.result(
-        agent, subtask["id"], f"{len(stored)} finding(s)", [f.id for f in stored], errors
-    )
+    summary = f"{len(stored)} finding(s)" + (f" via {via}" if via else "")
+    reply = a2a.result(agent, subtask["id"], summary, [f.id for f in stored], errors)
     emit("agent", agent=agent, status="done")
     return {
         "findings": [f.model_dump(mode="json") for f in stored],

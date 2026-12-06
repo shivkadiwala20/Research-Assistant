@@ -23,8 +23,24 @@ MAX_PAPERS = 5
 
 
 async def run(payload: dict, deps: Deps) -> dict:
+    """Graph node: find papers (here, or via the remote A2A agent) and store them."""
     emit("agent", agent=RESEARCH, status="started")
-    params = payload["subtask"].get("params", {})
+    subtask, url = payload["subtask"], deps.settings.research_a2a_url
+    if url:
+        from kyudo.a2a_research import call_remote_research  # optional dependency
+
+        emit("agent", agent=RESEARCH, status="tool_call", detail=f"A2A message/send -> {url}")
+        findings, errors, calls = await call_remote_research(url, subtask)
+        return finish_collector(
+            RESEARCH, payload, deps, findings, errors, calls, via=f"remote A2A agent {url}"
+        )
+    findings, errors, calls = await find_papers(subtask, deps)
+    return finish_collector(RESEARCH, payload, deps, findings, errors, calls)
+
+
+async def find_papers(subtask: dict, deps: Deps) -> tuple[list[Finding], list[str], list[dict]]:
+    """Search + rank. No knowledge-graph writes, so the remote A2A agent can reuse it."""
+    params = subtask.get("params", {})
     topics = params.get("topics") or _default_topics(deps)
     max_results = int(params.get("max_results", 3))
     errors: list[str] = []
@@ -74,12 +90,12 @@ async def run(payload: dict, deps: Deps) -> dict:
             retrieved_at=utcnow(),
             confidence=round(scores.get(p["id"], 0.5), 2),
             source_text=f"{p['title']}. {p.get('summary', '')}"[:1000],
-            task_id=payload["subtask"]["id"],
+            task_id=subtask["id"],
         )
         for p in kept
         if scores.get(p["id"], 0.5) >= MIN_RELEVANCE
     ][:MAX_PAPERS]
-    return finish_collector(RESEARCH, payload, deps, findings, errors, calls)
+    return findings, errors, calls
 
 
 def _default_topics(deps: Deps) -> list[str]:
